@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { getWikiPath, isAssetUrl, isExternalUrl, normalizeBasePath, resolveWikiLink } from "./url";
+import {
+  getWikiPath,
+  isAssetUrl,
+  isDownloadUrl,
+  isExternalUrl,
+  normalizeBasePath,
+  resolveWikiLink,
+} from "./url";
 
 describe("normalizeBasePath", () => {
   it.each([
@@ -41,6 +48,14 @@ describe("isExternalUrl / isAssetUrl", () => {
     expect(isAssetUrl("files/project.zip")).toBe(true);
     expect(isAssetUrl("img/a.PNG?v=2#x")).toBe(true);
     expect(isAssetUrl("intro.md")).toBe(false);
+  });
+
+  it("detects site-local download links, but not external files or images", () => {
+    expect(isDownloadUrl("/downloads/05-game/game-windows.zip")).toBe(true);
+    expect(isDownloadUrl("./guide.PDF?v=1")).toBe(true);
+    expect(isDownloadUrl("https://example.com/game.zip")).toBe(false);
+    expect(isDownloadUrl("./preview.png")).toBe(false);
+    expect(isDownloadUrl(undefined)).toBe(false);
   });
 });
 

@@ -1,10 +1,11 @@
 import React, { type ComponentProps } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useWiki } from "../context/WikiContext";
-import { isExternalUrl, isAssetUrl, resolveWikiLink } from "../utils/url";
+import { isExternalUrl, isAssetUrl, isDownloadUrl, resolveWikiLink } from "../utils/url";
 import { parseYouTubeUrl, YouTubeEmbed } from "./YouTubeEmbed";
 import { YouTubePlaylistCard } from "./YouTubePlaylistCard";
 import { DocLinkCard } from "./DocLinkCard";
+import { DownloadLinkCard } from "./DownloadLinkCard";
 
 export interface MarkdownLinkProps extends ComponentProps<"a"> {
   currentSectionSlug?: string;
@@ -52,8 +53,11 @@ export function MarkdownLink({
     );
   }
 
-  // 2. Doc link card (for lists of documentation links)
+  // 2. Link card for a standalone link: download card for site-local files, preview card otherwise
   if (docUrls?.has(href)) {
+    if (isDownloadUrl(href)) {
+      return <DownloadLinkCard href={href}>{children}</DownloadLinkCard>;
+    }
     return <DocLinkCard href={href}>{children}</DocLinkCard>;
   }
 

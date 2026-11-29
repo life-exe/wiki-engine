@@ -60,6 +60,16 @@ export function isAssetUrl(url?: string): boolean {
   );
 }
 
+/**
+ * Returns true if the URL is a site-local file meant to be downloaded (archives, PDF):
+ * such links render as download cards instead of opening as pages.
+ */
+export function isDownloadUrl(url?: string): boolean {
+  if (!url || isExternalUrl(url)) return false;
+  const withoutHashOrQuery = url.split("#")[0].split("?")[0];
+  return /\.(?:zip|tar|gz|rar|7z|pdf)$/i.test(withoutHashOrQuery);
+}
+
 export interface ResolveWikiLinkOptions {
   href: string;
   currentSectionSlug?: string;

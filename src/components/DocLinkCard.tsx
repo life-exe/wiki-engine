@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, Globe } from "lucide-react";
 import { parseYouTubeUrl } from "./YouTubeEmbed";
+import { isDownloadUrl } from "../utils/url";
 
 interface MicrolinkData {
   title: string;
@@ -167,12 +168,16 @@ function getDomain(url: string): string {
   }
 }
 
+/** Hrefs of links that stand alone on a line (optionally as a list item): they render as cards. */
 export function extractDocUrls(content: string): Set<string> {
   const urls = new Set<string>();
   for (const line of content.split("\n")) {
-    const match = line.match(/^\s*(?:[-*]\s+)?\[[^\]]*\]\((https?:\/\/[^)]+)\)\s*$/);
-    if (match && !parseYouTubeUrl(match[1])) {
-      urls.add(match[1]);
+    const match = line.match(/^\s*(?:[-*]\s+)?\[[^\]]*\]\(([^)\s]+)\)\s*$/);
+    if (!match) continue;
+    const href = match[1];
+    const isWebLink = /^https?:\/\//i.test(href) && !parseYouTubeUrl(href);
+    if (isWebLink || isDownloadUrl(href)) {
+      urls.add(href);
     }
   }
   return urls;

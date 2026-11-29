@@ -16,6 +16,8 @@ const data = createWikiData({
   lecturesRu: {
     "/docs/ru/01-intro/01-about.md":
       '# О курсе\n\nТекст лекции.\n\n<a href="/tools.vsconfig" download=".vsconfig">Скачать конфиг</a>',
+    "/docs/ru/01-intro/02-game.md":
+      "# Игра\n\n- [Игра для Windows](/downloads/01-intro/game-windows.zip)\n- Linux: [game-linux.zip](/downloads/01-intro/game-linux.zip)",
   },
 });
 
@@ -98,5 +100,17 @@ describe("WikiApp smoke", () => {
     window.removeEventListener("click", onClick);
     expect(preventedByApp).toBe(false);
     expect(screen.getByText("Текст лекции.")).toBeTruthy();
+  });
+
+  it("renders a standalone link to a site-local archive as a download card", () => {
+    renderAt("/01-intro/02-game");
+    const card = screen.getByText("Игра для Windows").closest("a");
+    expect(card?.getAttribute("href")).toBe("/downloads/01-intro/game-windows.zip");
+    expect(card?.getAttribute("download")).toBe("game-windows.zip");
+    expect(card?.hasAttribute("target")).toBe(false);
+    expect(screen.getByText("ZIP · game-windows.zip")).toBeTruthy();
+    // A link inside running text stays an inline link
+    const inline = screen.getByText("game-linux.zip").closest("a");
+    expect(inline?.hasAttribute("download")).toBe(false);
   });
 });

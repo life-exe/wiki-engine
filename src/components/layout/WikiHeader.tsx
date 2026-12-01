@@ -58,6 +58,30 @@ export function BrandLink({
   );
 }
 
+function themeToggleTitle(theme: string, lang: string): string {
+  if (theme === "dark") return lang === "en" ? "Light theme" : "Светлая тема";
+  return lang === "en" ? "Dark theme" : "Тёмная тема";
+}
+
+function HeaderNav({ links, lang }: { links: WikiHeaderLink[]; lang: string }) {
+  if (links.length === 0) return null;
+  return (
+    <nav className="flex items-center gap-4 xl:gap-6">
+      {links.map((link, idx) => (
+        <a
+          key={idx}
+          href={link.url}
+          target={link.external !== false ? "_blank" : undefined}
+          rel={link.external !== false ? "noopener noreferrer" : undefined}
+          className="text-sm font-semibold text-muted-foreground hover:text-foreground hover:underline underline-offset-4 transition-colors no-underline whitespace-nowrap"
+        >
+          {headerLinkLabel(link, lang)}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 interface WikiHeaderProps {
   isMobile: boolean;
   collapsed: boolean;
@@ -90,7 +114,7 @@ export function WikiHeader({
         className="shrink-0 flex items-center px-4 transition-[width] duration-200"
       >
         <div
-          className={`flex items-center gap-2 min-w-0 ${collapsed ? "absolute left-4 top-0 bottom-0 z-10" : ""}`}
+          className={`flex items-center gap-2 min-w-0 ${collapsed && !isMobile ? "absolute left-4 top-0 bottom-0 z-10" : ""}`}
         >
           <button
             onClick={onToggleMobileMenu}
@@ -113,23 +137,9 @@ export function WikiHeader({
       {/* Central area: matches main area, aligned with central block max-w-4xl px-8 */}
       <div className="flex-1 min-w-0 flex items-center h-full">
         <div className="max-w-4xl mx-auto px-8 w-full flex items-center justify-between gap-4">
-          {/* Left edge of central block: Links */}
-          <div className="flex items-center gap-5 xl:gap-6 min-w-0">
-            {headerLinks.length > 0 && (
-              <nav className="flex items-center gap-4 xl:gap-6">
-                {headerLinks.map((link, idx) => (
-                  <a
-                    key={idx}
-                    href={link.url}
-                    target={link.external !== false ? "_blank" : undefined}
-                    rel={link.external !== false ? "noopener noreferrer" : undefined}
-                    className="text-sm font-semibold text-muted-foreground hover:text-foreground hover:underline underline-offset-4 transition-colors no-underline whitespace-nowrap"
-                  >
-                    {headerLinkLabel(link, lang)}
-                  </a>
-                ))}
-              </nav>
-            )}
+          {/* Left edge of central block: Links (on mobile they live in the menu instead) */}
+          <div className="flex items-center gap-5 xl:gap-6 min-w-0 overflow-hidden py-1">
+            {!isMobile && <HeaderNav links={headerLinks} lang={lang} />}
           </div>
 
           {/* Right edge of central block: Search + Theme Toggle + Lang Toggle */}
@@ -155,15 +165,7 @@ export function WikiHeader({
             {config.enableThemeToggle !== false && (
               <button
                 onClick={toggleTheme}
-                title={
-                  theme === "dark"
-                    ? lang === "en"
-                      ? "Light theme"
-                      : "Светлая тема"
-                    : lang === "en"
-                      ? "Dark theme"
-                      : "Тёмная тема"
-                }
+                title={themeToggleTitle(theme, lang)}
                 className="flex items-center justify-center w-8 h-8 rounded-lg cursor-pointer text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
               >
                 {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}

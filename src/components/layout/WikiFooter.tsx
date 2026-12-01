@@ -43,10 +43,11 @@ export function WikiFooter() {
   return (
     <footer className="mt-auto shrink-0">
       <div className="max-w-4xl mx-auto px-8">
-        <div className="border-t border-border/40 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground select-none">
-          <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 text-center sm:text-left">
+        {/* Pieces never break inside; when the row is too narrow, whole pieces wrap instead. */}
+        <div className="border-t border-border/40 py-6 flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-x-6 gap-y-3 text-xs text-muted-foreground select-none">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-center gap-x-2.5 gap-y-1.5 text-center sm:text-left">
             {poweredByCopyright !== "" && (
-              <span className="font-normal text-muted-foreground/80 flex items-center gap-1">
+              <span className="font-normal text-muted-foreground/80 flex items-center gap-1 whitespace-nowrap">
                 <span>© {currentYear}</span>
                 {copyrightUrl ? (
                   <a
@@ -77,7 +78,9 @@ export function WikiFooter() {
                 {poweredByCopyright !== "" && (
                   <span className="hidden sm:inline text-muted-foreground/30">•</span>
                 )}
-                <span className="text-muted-foreground/60">{poweredByTagline}</span>
+                <span className="text-muted-foreground/60 sm:whitespace-nowrap">
+                  {poweredByTagline}
+                </span>
               </>
             )}
           </div>
@@ -86,7 +89,7 @@ export function WikiFooter() {
             href={poweredByUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-muted-foreground/60 hover:text-foreground transition-colors no-underline group"
+            className="inline-flex items-center gap-1.5 text-muted-foreground/60 hover:text-foreground transition-colors no-underline group whitespace-nowrap"
           >
             {poweredByConfig?.icon ?? (
               <BookOpen

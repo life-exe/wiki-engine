@@ -1,0 +1,63 @@
+name: Dependabot auto-merge
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Auto-merge Dependabot patch/minor PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const gh = (args) => execFileSync("gh", args, { encoding: "utf8" }).trim();
+
+            const prs = JSON.parse(gh(["api", `repos/${process.env.REPO}/pulls?state=open&per_page=100`]));
+            const pr = prs.find((p) => p.head.sha === process.env.HEAD_SHA && p.user?.login === "dependabot[bot]");
+            if (!pr) {
+              console.log("No open Dependabot PR matching head SHA", process.env.HEAD_SHA);
+              process.exit(0);
+            }
+            if (pr.draft) {
+              console.log(`PR #${pr.number} is a draft; skipping`);
+              process.exit(0);
+            }
+
+            const commits = JSON.parse(gh(["api", `repos/${process.env.REPO}/pulls/${pr.number}/commits?per_page=100`]));
+            if (!commits.length || !commits.every((c) => c.author?.login === "dependabot[bot]")) {
+              console.log(`PR #${pr.number} has non-Dependabot commits; skipping`);
+              process.exit(0);
+            }
+
+            const types = [];
+            for (const c of commits) {
+              for (const m of c.commit.message.matchAll(/^\s*update-type:\s*(\S+)\s*$/gm)) {
+                types.push(m[1]);
+              }
+            }
+            const allowed = new Set(["version-update:semver-patch", "version-update:semver-minor"]);
+            if (!types.length || !types.every((t) => allowed.has(t))) {
+              console.log(`PR #${pr.number} skipped; update types:`, [...new Set(types)]);
+              process.exit(0);
+            }
+
+            const repo = JSON.parse(gh(["api", `repos/${process.env.REPO}`]));
+            const method = repo.allow_squash_merge ? "--squash" : repo.allow_merge_commit ? "--merge" : "--rebase";
+            console.log(`Merging PR #${pr.number} (${pr.title}) via ${method} with types:`, [...new Set(types)]);
+            gh(["pr", "merge", String(pr.number), "--repo", process.env.REPO, method, "--delete-branch", "--match-head-commit", process.env.HEAD_SHA]);
+          '
